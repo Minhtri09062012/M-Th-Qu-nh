@@ -1,0 +1,6 @@
+{
+  "name": "Thiệp Tri Ân 9A2 — Cô Mã Thị Quỳnh",
+  "description": "Trải nghiệm mở phong thư niêm phong sáp, lật giở những trang sách Ngữ văn và chiêm ngưỡng tấm thiệp tri ân cô Mã Thị Quỳnh của tập thể lớp 9A2.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
