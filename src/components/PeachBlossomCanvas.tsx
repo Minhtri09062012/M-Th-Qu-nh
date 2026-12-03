@@ -2,8 +2,16 @@ import { useEffect, useRef } from 'react';
 
 export type BlossomMode = 'idle' | 'burst' | 'stream' | 'ambient';
 
+export interface FireRingState {
+  active: boolean;
+  cx: number;
+  cy: number;
+  radiusPx: number;
+}
+
 interface PeachBlossomCanvasProps {
   mode: BlossomMode;
+  fireRingRef?: React.MutableRefObject<FireRingState>;
 }
 
 interface Petal {
@@ -20,12 +28,31 @@ interface Petal {
   life: number;
   maxLife: number;
   kind: 'blossom' | 'petal' | 'pollen';
-  tint: number; // 0..1 pink palette variation
+  tint: number;
   seed: number;
-  targetSwirl?: boolean;
+  fromBurst?: boolean;
 }
 
-export function PeachBlossomCanvas({ mode }: PeachBlossomCanvasProps) {
+interface FireParticle {
+  x: number;
+  y: number;
+  prevX: number;
+  prevY: number;
+  vx: number;
+  vy: number;
+  size: number;
+  alpha: number;
+  life: number;
+  maxLife: number;
+  kind: 'flame' | 'spark' | 'ash';
+  hue: number;
+  seed: number;
+}
+
+export function PeachBlossomCanvas({
+  mode,
+  fireRingRef,
+}: PeachBlossomCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const modeRef = useRef<BlossomMode>(mode);
 
@@ -61,6 +88,7 @@ export function PeachBlossomCanvas({ mode }: PeachBlossomCanvasProps) {
     window.addEventListener('resize', resize);
 
     const petals: Petal[] = [];
+    const fireParticles: FireParticle[] = [];
     let animId = 0;
     let time = 0;
     let burstInjected = false;
@@ -68,27 +96,27 @@ export function PeachBlossomCanvas({ mode }: PeachBlossomCanvasProps) {
     const spawnBurstWave = () => {
       const cx = width * 0.5;
       const cy = height * 0.54;
-      for (let i = 0; i < 85; i++) {
-        const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.9;
-        const speed = 2.6 + Math.random() * 5.8;
+      for (let i = 0; i < 95; i++) {
+        const angle = -Math.PI / 2 + (Math.random() - 0.5) * 2.05;
+        const speed = 2.4 + Math.random() * 5.2;
         const roll = Math.random();
         petals.push({
-          x: cx + (Math.random() - 0.5) * 120,
-          y: cy + (Math.random() - 0.5) * 36,
+          x: cx + (Math.random() - 0.5) * 110,
+          y: cy + (Math.random() - 0.5) * 30,
           vx: Math.cos(angle) * speed * 1.15,
-          vy: Math.sin(angle) * speed - 0.8,
-          size: roll < 0.28 ? 9 + Math.random() * 7 : 6 + Math.random() * 7,
+          vy: Math.sin(angle) * speed - 0.7,
+          size: roll < 0.28 ? 9 + Math.random() * 7 : 6 + Math.random() * 6,
           rotation: Math.random() * Math.PI * 2,
-          vRot: (Math.random() - 0.5) * 0.08,
+          vRot: (Math.random() - 0.5) * 0.055,
           tilt: Math.random() * Math.PI,
-          vTilt: 0.04 + Math.random() * 0.06,
-          alpha: 0.88 + Math.random() * 0.12,
+          vTilt: 0.025 + Math.random() * 0.045,
+          alpha: 0.9,
           life: 0,
-          maxLife: 135 + Math.random() * 110,
+          maxLife: 155 + Math.random() * 110,
           kind: roll < 0.28 ? 'blossom' : roll < 0.84 ? 'petal' : 'pollen',
           tint: Math.random(),
           seed: Math.random() * 100,
-          targetSwirl: true,
+          fromBurst: true,
         });
       }
     };
@@ -97,51 +125,50 @@ export function PeachBlossomCanvas({ mode }: PeachBlossomCanvasProps) {
       if (currentMode === 'burst') {
         const cx = width * 0.5;
         const cy = height * 0.54;
-        const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.65;
-        const speed = 2.2 + Math.random() * 4.2;
+        const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.7;
+        const speed = 2.0 + Math.random() * 3.8;
         const roll = Math.random();
         petals.push({
-          x: cx + (Math.random() - 0.5) * 90,
-          y: cy + (Math.random() - 0.5) * 28,
+          x: cx + (Math.random() - 0.5) * 80,
+          y: cy + (Math.random() - 0.5) * 24,
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed,
           size: roll < 0.3 ? 9 + Math.random() * 6 : 6 + Math.random() * 6,
           rotation: Math.random() * Math.PI * 2,
-          vRot: (Math.random() - 0.5) * 0.07,
+          vRot: (Math.random() - 0.5) * 0.05,
           tilt: Math.random() * Math.PI,
-          vTilt: 0.03 + Math.random() * 0.06,
+          vTilt: 0.025 + Math.random() * 0.045,
           alpha: 0.9,
           life: 0,
-          maxLife: 140 + Math.random() * 90,
+          maxLife: 155 + Math.random() * 90,
           kind: roll < 0.3 ? 'blossom' : roll < 0.85 ? 'petal' : 'pollen',
           tint: Math.random(),
           seed: Math.random() * 100,
-          targetSwirl: true,
+          fromBurst: true,
         });
         return;
       }
 
       if (currentMode === 'stream') {
-        // Flowing ribbon of peach blossoms from bottom-left / left sweeping through center to upper-right
         const fromLeft = Math.random() < 0.72;
-        const x = fromLeft ? -20 : Math.random() * width * 0.45;
+        const x = fromLeft ? -24 : Math.random() * width * 0.45;
         const y = fromLeft
-          ? height * (0.25 + Math.random() * 0.65)
-          : height + 20;
+          ? height * (0.22 + Math.random() * 0.68)
+          : height + 24;
         const roll = Math.random();
         petals.push({
           x,
           y,
-          vx: 1.9 + Math.random() * 2.4,
-          vy: -0.9 - Math.random() * 1.4,
-          size: roll < 0.24 ? 9 + Math.random() * 7 : 6 + Math.random() * 7,
+          vx: 1.7 + Math.random() * 2.1,
+          vy: -0.75 - Math.random() * 1.25,
+          size: roll < 0.24 ? 9 + Math.random() * 7 : 6 + Math.random() * 6,
           rotation: Math.random() * Math.PI * 2,
-          vRot: (Math.random() - 0.5) * 0.06,
+          vRot: (Math.random() - 0.5) * 0.045,
           tilt: Math.random() * Math.PI,
-          vTilt: 0.03 + Math.random() * 0.05,
+          vTilt: 0.022 + Math.random() * 0.04,
           alpha: 0.85,
           life: 0,
-          maxLife: 240 + Math.random() * 130,
+          maxLife: 250 + Math.random() * 130,
           kind: roll < 0.24 ? 'blossom' : roll < 0.82 ? 'petal' : 'pollen',
           tint: Math.random(),
           seed: Math.random() * 100,
@@ -154,16 +181,16 @@ export function PeachBlossomCanvas({ mode }: PeachBlossomCanvasProps) {
         petals.push({
           x: Math.random() * width * 1.15 - width * 0.1,
           y: -18,
-          vx: 0.35 + Math.random() * 0.65,
-          vy: 0.75 + Math.random() * 0.95,
+          vx: 0.3 + Math.random() * 0.55,
+          vy: 0.68 + Math.random() * 0.85,
           size: roll < 0.2 ? 8 + Math.random() * 5 : 5 + Math.random() * 5,
           rotation: Math.random() * Math.PI * 2,
-          vRot: (Math.random() - 0.5) * 0.035,
+          vRot: (Math.random() - 0.5) * 0.03,
           tilt: Math.random() * Math.PI,
-          vTilt: 0.02 + Math.random() * 0.04,
+          vTilt: 0.018 + Math.random() * 0.035,
           alpha: 0.72,
           life: 0,
-          maxLife: 320 + Math.random() * 140,
+          maxLife: 340 + Math.random() * 140,
           kind: roll < 0.2 ? 'blossom' : roll < 0.85 ? 'petal' : 'pollen',
           tint: Math.random(),
           seed: Math.random() * 100,
@@ -171,10 +198,73 @@ export function PeachBlossomCanvas({ mode }: PeachBlossomCanvasProps) {
       }
     };
 
+    const spawnFireRingParticles = (ring: FireRingState) => {
+      if (!ring.active || ring.radiusPx <= 2) return;
+      const emitCount = 14;
+      for (let i = 0; i < emitCount; i++) {
+        const theta = Math.random() * Math.PI * 2;
+        const wobble = 1 + Math.sin(theta * 5 + time * 0.08) * 0.12;
+        const r = ring.radiusPx * wobble;
+        const px = ring.cx + Math.cos(theta) * r;
+        const py = ring.cy + Math.sin(theta) * r * 0.88;
+        const roll = Math.random();
+
+        if (roll < 0.45) {
+          fireParticles.push({
+            x: px,
+            y: py,
+            prevX: px,
+            prevY: py,
+            vx: Math.cos(theta) * (0.4 + Math.random() * 1.1),
+            vy: -1.6 - Math.random() * 2.8,
+            size: 16 + Math.random() * 26,
+            alpha: 0.65 + Math.random() * 0.25,
+            life: 0,
+            maxLife: 20 + Math.random() * 16,
+            kind: 'flame',
+            hue: 14 + Math.random() * 30,
+            seed: Math.random() * 100,
+          });
+        } else if (roll < 0.82) {
+          fireParticles.push({
+            x: px,
+            y: py,
+            prevX: px,
+            prevY: py,
+            vx: Math.cos(theta) * (0.8 + Math.random() * 2.2),
+            vy: -2.0 - Math.random() * 3.8,
+            size: 1.3 + Math.random() * 2.2,
+            alpha: 0.95,
+            life: 0,
+            maxLife: 36 + Math.random() * 40,
+            kind: 'spark',
+            hue: 26 + Math.random() * 22,
+            seed: Math.random() * 100,
+          });
+        } else {
+          fireParticles.push({
+            x: px,
+            y: py,
+            prevX: px,
+            prevY: py,
+            vx: (Math.random() - 0.5) * 1.8,
+            vy: -1.0 - Math.random() * 1.8,
+            size: 4 + Math.random() * 6,
+            alpha: 0.85,
+            life: 0,
+            maxLife: 50 + Math.random() * 35,
+            kind: 'ash',
+            hue: 18,
+            seed: Math.random() * 100,
+          });
+        }
+      }
+    };
+
     const getPetalColor = (tint: number, alpha: number) => {
-      if (tint < 0.33) return `rgba(253, 212, 222, ${alpha})`; // Soft blush ivory-pink
-      if (tint < 0.68) return `rgba(248, 165, 187, ${alpha})`; // Classic Hanoi peach blossom pink
-      return `rgba(239, 118, 152, ${alpha})`; // Deep rose-peach
+      if (tint < 0.33) return `rgba(253, 212, 222, ${alpha})`;
+      if (tint < 0.68) return `rgba(248, 165, 187, ${alpha})`;
+      return `rgba(239, 118, 152, ${alpha})`;
     };
 
     const drawSinglePetal = (p: Petal, fade: number) => {
@@ -226,7 +316,6 @@ export function PeachBlossomCanvas({ mode }: PeachBlossomCanvasProps) {
         ctx.restore();
       }
 
-      // Golden-crimson stamen core
       ctx.fillStyle = `rgba(250, 204, 21, ${fade})`;
       ctx.beginPath();
       ctx.arc(0, 0, s * 0.19, 0, Math.PI * 2);
@@ -252,12 +341,17 @@ export function PeachBlossomCanvas({ mode }: PeachBlossomCanvasProps) {
           for (let i = 0; i < 4; i++) spawnStreamParticle('burst');
         } else if (currentMode === 'stream') {
           if (time % 2 === 0) spawnStreamParticle('stream');
-          if (Math.random() < 0.65) spawnStreamParticle('stream');
+          if (Math.random() < 0.7) spawnStreamParticle('stream');
         } else if (currentMode === 'ambient') {
-          if (time % 7 === 0) spawnStreamParticle('ambient');
+          if (time % 6 === 0) spawnStreamParticle('ambient');
+        }
+
+        if (fireRingRef?.current.active) {
+          spawnFireRingParticles(fireRingRef.current);
         }
       }
 
+      // Draw peach blossoms
       for (let i = petals.length - 1; i >= 0; i--) {
         const p = petals[i];
         p.life += 1;
@@ -267,13 +361,12 @@ export function PeachBlossomCanvas({ mode }: PeachBlossomCanvasProps) {
         }
 
         const progress = p.life / p.maxLife;
-        const waveY = Math.sin(time * 0.04 + p.seed + p.x * 0.008) * 0.55;
-        const waveX = Math.cos(time * 0.03 + p.seed) * 0.35;
+        const waveY = Math.sin(time * 0.032 + p.seed + p.x * 0.006) * 0.45;
+        const waveX = Math.cos(time * 0.025 + p.seed) * 0.28;
 
-        if (p.targetSwirl && currentMode === 'burst') {
-          // Gentle deceleration after initial burst
-          p.vx *= 0.988;
-          p.vy = p.vy * 0.985 + 0.015;
+        if (p.fromBurst && currentMode === 'burst') {
+          p.vx *= 0.99;
+          p.vy = p.vy * 0.988 + 0.012;
         }
 
         p.x += p.vx + waveX;
@@ -281,12 +374,10 @@ export function PeachBlossomCanvas({ mode }: PeachBlossomCanvasProps) {
         p.rotation += p.vRot;
         p.tilt += p.vTilt;
 
-        const fade =
-          progress < 0.12
-            ? (progress / 0.12) * p.alpha
-            : progress > 0.78
-            ? ((1 - progress) / 0.22) * p.alpha
-            : p.alpha;
+        // Smooth sine-eased opacity envelope
+        const easeIn = Math.min(1, progress / 0.14);
+        const easeOut = progress > 0.72 ? 1 - (progress - 0.72) / 0.28 : 1;
+        const fade = easeIn * easeIn * easeOut * p.alpha;
 
         if (p.kind === 'pollen') {
           ctx.save();
@@ -305,6 +396,60 @@ export function PeachBlossomCanvas({ mode }: PeachBlossomCanvasProps) {
         }
       }
 
+      // Draw spreading fire-ring flames, sparks & ash
+      for (let i = fireParticles.length - 1; i >= 0; i--) {
+        const f = fireParticles[i];
+        f.life += 1;
+        if (f.life >= f.maxLife) {
+          fireParticles.splice(i, 1);
+          continue;
+        }
+
+        const progress = f.life / f.maxLife;
+        f.prevX = f.x;
+        f.prevY = f.y;
+        f.x += f.vx + Math.sin(time * 0.08 + f.seed) * 0.35;
+        f.y += f.vy;
+
+        if (f.kind === 'flame') {
+          const fade = Math.sin(progress * Math.PI) * f.alpha;
+          const r = f.size * (1 - progress * 0.45);
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          const grad = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, r);
+          grad.addColorStop(0, `hsla(${f.hue + 24}, 100%, 84%, ${fade})`);
+          grad.addColorStop(0.42, `hsla(${f.hue}, 96%, 54%, ${fade * 0.75})`);
+          grad.addColorStop(1, `hsla(${f.hue - 10}, 90%, 24%, 0)`);
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        } else if (f.kind === 'spark') {
+          const fade = Math.sin(progress * Math.PI) * f.alpha;
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.strokeStyle = `hsla(${f.hue + 14}, 100%, 74%, ${fade})`;
+          ctx.lineWidth = f.size * (1 - progress * 0.35);
+          ctx.lineCap = 'round';
+          ctx.shadowColor = `hsla(${f.hue}, 100%, 55%, ${fade})`;
+          ctx.shadowBlur = 9;
+          ctx.beginPath();
+          ctx.moveTo(f.prevX, f.prevY);
+          ctx.lineTo(f.x, f.y);
+          ctx.stroke();
+          ctx.restore();
+        } else {
+          const fade = (1 - progress) * f.alpha;
+          ctx.save();
+          ctx.translate(f.x, f.y);
+          ctx.rotate(progress * 4 + f.seed);
+          ctx.fillStyle = `rgba(26, 18, 14, ${fade})`;
+          ctx.fillRect(-f.size * 0.5, -f.size * 0.3, f.size, f.size * 0.6);
+          ctx.restore();
+        }
+      }
+
       animId = requestAnimationFrame(tick);
     };
 
@@ -314,7 +459,7 @@ export function PeachBlossomCanvas({ mode }: PeachBlossomCanvasProps) {
       cancelAnimationFrame(animId);
       window.removeEventListener('resize', resize);
     };
-  }, []);
+  }, [fireRingRef]);
 
   return (
     <canvas

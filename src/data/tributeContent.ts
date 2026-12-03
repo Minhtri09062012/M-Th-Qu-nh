@@ -1,40 +1,41 @@
 export interface BlossomPoem {
   id: string;
-  title: string;
+  authorCredit: string;
   lines: string[];
 }
 
 export const BLOSSOM_POEMS: BlossomPoem[] = [
   {
-    id: 'poem-1',
-    title: 'Bài thơ I · Trang Văn Năm Ấy',
+    id: 'ong-do',
+    authorCredit: 'Ông đồ — Vũ Đình Liên',
     lines: [
-      'Bốn mùa nắng ấm sân trường,',
-      'Trang văn cô giảng ngát hương tình người.',
-      'Từng câu chữ hóa nụ cười,',
-      'Ươm mầm mơ ước rạng ngời tuổi xanh.',
+      'Mỗi năm hoa đào nở,',
+      'Lại thấy ông đồ già,',
+      'Bày mực tàu, giấy đỏ,',
+      'Bên phố đông người qua.',
     ],
   },
   {
-    id: 'poem-2',
-    title: 'Bài thơ II · Lời Cảm Ơn 9A2',
+    id: 'mua-xuan-nho-nho',
+    authorCredit: 'Mùa xuân nho nhỏ — Thanh Hải',
     lines: [
-      'Bao lần bồng bột ngây thơ,',
-      'Cô luôn bao dung đợi chờ đàn con.',
-      'Dẫu mai năm tháng hao mòn,',
-      'Ơn cô dạy dỗ vẫn còn trong tim.',
+      'Một mùa xuân nho nhỏ',
+      'Lặng lẽ dâng cho đời',
+      'Dù là tuổi hai mươi',
+      'Dù là khi tóc bạc.',
     ],
   },
   {
-    id: 'poem-3',
-    title: 'Bài thơ III · Kính Gửi Cô Mã Thị Quỳnh',
+    id: 'ca-dao-on-thay',
+    authorCredit: 'Ca dao Việt Nam',
     lines: [
-      'Hoa đào theo gió bay qua,',
-      'Ngưng thành vần chữ thiết tha dâng người.',
-      'Chúc cô giữ mãi nụ cười,',
-      'Vững tay chèo lái muôn đời văn chương.',
+      'Muốn sang thì bắc cầu Kiều,',
+      'Muốn con hay chữ thì yêu lấy thầy.',
+      'Cơm cha, áo mẹ, chữ thầy,',
+      'Nghĩ sao cho bõ những ngày ước ao.',
     ],
   },
 ];
 
 export const TRIBUTE_CARD_IMAGE = '/assets/aistudio/image_680e022f.png';
+export const INVITATION_CARD_IMAGE = '/assets/aistudio/image_877c65b9.png';

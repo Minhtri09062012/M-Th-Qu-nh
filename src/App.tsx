@@ -3,12 +3,13 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Volume2, VolumeX, RotateCcw } from 'lucide-react';
 import {
   PeachBlossomCanvas,
   type BlossomMode,
+  type FireRingState,
 } from './components/PeachBlossomCanvas';
 import { WaxEnvelopeStage } from './components/WaxEnvelopeStage';
 import { BlossomPoetryStage } from './components/BlossomPoetryStage';
@@ -23,6 +24,13 @@ export default function App() {
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [sessionKey, setSessionKey] = useState(0);
 
+  const fireRingRef = useRef<FireRingState>({
+    active: false,
+    cx: 0,
+    cy: 0,
+    radiusPx: 0,
+  });
+
   const toggleSound = () => {
     const next = !soundEnabled;
     soundEngine.enabled = next;
@@ -30,6 +38,7 @@ export default function App() {
   };
 
   const handleRestart = useCallback(() => {
+    fireRingRef.current.active = false;
     setBlossomMode('idle');
     setSessionKey((k) => k + 1);
     setStage('envelope');
@@ -61,8 +70,8 @@ export default function App() {
         }}
       />
 
-      {/* Global Canvas Peach Blossom Stream Engine */}
-      <PeachBlossomCanvas mode={blossomMode} />
+      {/* Global Canvas Peach Blossom & Fire Ring Engine */}
+      <PeachBlossomCanvas mode={blossomMode} fireRingRef={fireRingRef} />
 
       {/* Minimal discreet corner icons (sound & replay) */}
       <div className="fixed top-4 right-4 z-40 flex items-center gap-2">
@@ -101,7 +110,7 @@ export default function App() {
               key={`envelope-${sessionKey}`}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.4 } }}
+              exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.45, ease: [0.22, 1, 0.36, 1] } }}
               className="w-full"
             >
               <WaxEnvelopeStage
@@ -116,7 +125,7 @@ export default function App() {
               key={`poetry-${sessionKey}`}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              exit={{ opacity: 0, transition: { duration: 0.5 } }}
+              exit={{ opacity: 0, transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1] } }}
               className="w-full"
             >
               <BlossomPoetryStage onComplete={handlePoetryComplete} />
@@ -128,10 +137,10 @@ export default function App() {
               key={`card-${sessionKey}`}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              exit={{ opacity: 0, transition: { duration: 0.35 } }}
+              exit={{ opacity: 0, transition: { duration: 0.4 } }}
               className="w-full"
             >
-              <TributeCardStage />
+              <TributeCardStage fireRingRef={fireRingRef} />
             </motion.div>
           )}
         </AnimatePresence>

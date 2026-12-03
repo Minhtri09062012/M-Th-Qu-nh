@@ -96,7 +96,6 @@ class SoundEngine {
     if (!ctx) return;
     const now = ctx.currentTime;
 
-    // Gentle airy breeze
     const noise = ctx.createBufferSource();
     noise.buffer = this.createNoiseBuffer(ctx, 1.8);
     const filter = ctx.createBiquadFilter();
@@ -115,7 +114,6 @@ class SoundEngine {
     nGain.connect(ctx.destination);
     noise.start(now);
 
-    // Pentatonic wind-chime glissando (C5, D5, E5, G5, A5, C6)
     const chimeNotes = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
     chimeNotes.forEach((freq, idx) => {
       const osc = ctx.createOscillator();
@@ -177,6 +175,66 @@ class SoundEngine {
       gain.connect(ctx.destination);
       osc.start(t);
       osc.stop(t + 1.85);
+    });
+  }
+
+  public playFireSpread(): void {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    const noise = ctx.createBufferSource();
+    noise.buffer = this.createNoiseBuffer(ctx, 2.3);
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(280, now);
+    filter.frequency.exponentialRampToValueAtTime(1050, now + 0.65);
+    filter.frequency.exponentialRampToValueAtTime(340, now + 2.2);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.01, now);
+    gain.gain.linearRampToValueAtTime(0.24, now + 0.35);
+    gain.gain.linearRampToValueAtTime(0.16, now + 1.4);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 2.25);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    noise.start(now);
+
+    [0.2, 0.55, 0.95, 1.35].forEach((offset) => {
+      const popOsc = ctx.createOscillator();
+      const popGain = ctx.createGain();
+      popOsc.type = 'sine';
+      popOsc.frequency.setValueAtTime(190 + Math.random() * 140, now + offset);
+      popOsc.frequency.exponentialRampToValueAtTime(55, now + offset + 0.055);
+      popGain.gain.setValueAtTime(0.1, now + offset);
+      popGain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.065);
+      popOsc.connect(popGain);
+      popGain.connect(ctx.destination);
+      popOsc.start(now + offset);
+      popOsc.stop(now + offset + 0.075);
+    });
+  }
+
+  public playInvitationReveal(): void {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const notes = [523.25, 659.25, 783.99, 987.77, 1046.5];
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      const t = now + idx * 0.09;
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(0.075, t + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0008, t + 1.65);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 1.7);
     });
   }
 }
