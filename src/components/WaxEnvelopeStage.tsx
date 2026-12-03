@@ -3,11 +3,17 @@ import { motion } from 'motion/react';
 import { soundEngine } from '../utils/soundEffects';
 
 interface WaxEnvelopeStageProps {
+  onBlossomBurst: () => void;
   onOpened: () => void;
 }
 
-export function WaxEnvelopeStage({ onOpened }: WaxEnvelopeStageProps) {
-  const [phase, setPhase] = useState<'sealed' | 'cracking' | 'opening' | 'emerging'>('sealed');
+export function WaxEnvelopeStage({
+  onBlossomBurst,
+  onOpened,
+}: WaxEnvelopeStageProps) {
+  const [phase, setPhase] = useState<
+    'sealed' | 'cracking' | 'opening' | 'blooming'
+  >('sealed');
 
   const handleOpen = () => {
     if (phase !== 'sealed') return;
@@ -17,20 +23,22 @@ export function WaxEnvelopeStage({ onOpened }: WaxEnvelopeStageProps) {
     setTimeout(() => {
       soundEngine.playEnvelopeOpen();
       setPhase('opening');
-    }, 420);
+    }, 380);
 
     setTimeout(() => {
-      setPhase('emerging');
-    }, 1080);
+      soundEngine.playBlossomStream();
+      setPhase('blooming');
+      onBlossomBurst();
+    }, 820);
 
     setTimeout(() => {
       onOpened();
-    }, 1820);
+    }, 2200);
   };
 
   const isSealBroken = phase !== 'sealed';
-  const isFlapOpen = phase === 'opening' || phase === 'emerging';
-  const isBookEmerging = phase === 'emerging';
+  const isFlapOpen = phase === 'opening' || phase === 'blooming';
+  const isBlooming = phase === 'blooming';
 
   return (
     <section
@@ -39,14 +47,20 @@ export function WaxEnvelopeStage({ onOpened }: WaxEnvelopeStageProps) {
     >
       <motion.div
         initial={{ opacity: 0, scale: 0.94, y: 16 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{ duration: 0.85, ease: [0.16, 1, 0.3, 1] }}
+        animate={{
+          opacity: isBlooming ? 0.35 : 1,
+          scale: isBlooming ? 0.96 : 1,
+          y: isBlooming ? 14 : 0,
+        }}
+        transition={{ duration: 0.95, ease: [0.16, 1, 0.3, 1] }}
         className="relative perspective-2000 select-none"
       >
-        {/* Warm ambient glow beneath envelope */}
+        {/* Warm ambient rose-gold glow beneath envelope */}
         <div
           aria-hidden="true"
-          className="absolute -inset-12 rounded-full bg-amber-500/12 blur-3xl pointer-events-none"
+          className={`absolute -inset-12 rounded-full blur-3xl pointer-events-none transition-all duration-700 ${
+            isBlooming ? 'bg-rose-400/25 scale-110' : 'bg-amber-500/12'
+          }`}
         />
 
         <div
@@ -60,49 +74,37 @@ export function WaxEnvelopeStage({ onOpened }: WaxEnvelopeStageProps) {
             }
           }}
           aria-label="Chạm vào con dấu sáp để mở phong thư"
-          className={`group relative w-[min(92vw,560px)] h-[340px] sm:h-[380px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 rounded-md transition-transform duration-300 ${
+          className={`group relative w-[min(92vw,560px)] h-[340px] sm:h-[380px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300 rounded-md transition-transform duration-300 ${
             phase === 'sealed' ? 'hover:-translate-y-1.5' : ''
           }`}
         >
           {/* Envelope Body */}
           <div className="absolute inset-0 rounded-md bg-[#CBB896] shadow-[0_36px_80px_rgba(0,0,0,0.72)] overflow-visible">
-            {/* Inner pocket lining */}
+            {/* Inner pocket lining with subtle blossom silk tint */}
             <div
-              className="absolute inset-1.5 rounded-sm opacity-90"
+              className="absolute inset-1.5 rounded-sm opacity-95"
               style={{
                 background:
-                  'repeating-linear-gradient(135deg, #2d1b18 0px, #2d1b18 8px, #3b231e 8px, #3b231e 16px)',
+                  'repeating-linear-gradient(135deg, #321820 0px, #321820 8px, #42202A 8px, #42202A 16px)',
               }}
             />
 
-            {/* Literature Book emerging from inside the envelope */}
+            {/* Luminous peach-blossom mist rising out of the opened envelope */}
             <motion.div
               initial={false}
               animate={{
-                y: isBookEmerging ? -135 : isFlapOpen ? -36 : 16,
-                scale: isBookEmerging ? 1.05 : 0.94,
-                opacity: isFlapOpen ? 1 : 0,
+                opacity: isBlooming ? 1 : isFlapOpen ? 0.5 : 0,
+                y: isBlooming ? -90 : -15,
+                scale: isBlooming ? 1.25 : 0.85,
               }}
-              transition={{ duration: 0.78, ease: [0.16, 1, 0.3, 1] }}
-              className="absolute inset-x-8 top-6 bottom-6 z-10 rounded-r-md rounded-l-sm shadow-2xl border border-amber-300/35 flex flex-col justify-between p-6"
+              transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+              aria-hidden="true"
+              className="absolute inset-x-10 top-0 h-44 z-10 pointer-events-none rounded-full blur-2xl"
               style={{
                 background:
-                  'linear-gradient(135deg, #5E1B20 0%, #3E1014 60%, #2B090C 100%)',
+                  'radial-gradient(circle, rgba(253, 210, 224, 0.72) 0%, rgba(244, 143, 177, 0.36) 48%, transparent 78%)',
               }}
-            >
-              <div className="border border-amber-200/40 rounded-sm h-full p-4 flex flex-col items-center justify-center text-center">
-                <span className="text-[11px] uppercase tracking-[0.25em] text-amber-200/80 mb-2">
-                  Sách Kỷ Niệm
-                </span>
-                <span className="font-serif text-2xl sm:text-3xl font-semibold text-amber-100">
-                  Ngữ Văn 9A2
-                </span>
-                <span className="mt-2 h-px w-16 bg-amber-200/40" />
-                <span className="mt-2 font-serif italic text-sm text-amber-100/80">
-                  Cô Mã Thị Quỳnh
-                </span>
-              </div>
-            </motion.div>
+            />
 
             {/* Left & Right Envelope Side Folds */}
             <div
@@ -146,7 +148,7 @@ export function WaxEnvelopeStage({ onOpened }: WaxEnvelopeStageProps) {
             <motion.div
               initial={false}
               animate={{ rotateX: isFlapOpen ? 180 : 0 }}
-              transition={{ duration: 0.72, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.68, ease: [0.22, 1, 0.36, 1] }}
               style={{
                 transformOrigin: 'top center',
                 zIndex: isFlapOpen ? 5 : 30,
@@ -183,7 +185,6 @@ export function WaxEnvelopeStage({ onOpened }: WaxEnvelopeStageProps) {
               }`}
             >
               <div className="relative w-24 h-24 flex items-center justify-center">
-                {/* Left broken half */}
                 <motion.div
                   animate={
                     isSealBroken
@@ -197,7 +198,6 @@ export function WaxEnvelopeStage({ onOpened }: WaxEnvelopeStageProps) {
                   <WaxSealSVG />
                 </motion.div>
 
-                {/* Right broken half */}
                 <motion.div
                   animate={
                     isSealBroken
@@ -214,7 +214,7 @@ export function WaxEnvelopeStage({ onOpened }: WaxEnvelopeStageProps) {
                 {phase === 'sealed' && (
                   <span
                     aria-hidden="true"
-                    className="absolute inset-0 rounded-full border border-amber-200/40 scale-95 group-hover:scale-115 group-hover:border-amber-200/80 transition-all duration-300"
+                    className="absolute inset-0 rounded-full border border-amber-200/40 scale-95 group-hover:scale-115 group-hover:border-rose-200/80 transition-all duration-300"
                   />
                 )}
               </div>

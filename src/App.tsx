@@ -6,17 +6,20 @@
 import { useState, useCallback } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Volume2, VolumeX, RotateCcw } from 'lucide-react';
-import { FireCanvas, type FireIntensity } from './components/FireCanvas';
+import {
+  PeachBlossomCanvas,
+  type BlossomMode,
+} from './components/PeachBlossomCanvas';
 import { WaxEnvelopeStage } from './components/WaxEnvelopeStage';
-import { LiteratureBookStage } from './components/LiteratureBookStage';
+import { BlossomPoetryStage } from './components/BlossomPoetryStage';
 import { TributeCardStage } from './components/TributeCardStage';
 import { soundEngine } from './utils/soundEffects';
 
-type Stage = 'envelope' | 'book' | 'burning' | 'card';
+type Stage = 'envelope' | 'poetry' | 'card';
 
 export default function App() {
   const [stage, setStage] = useState<Stage>('envelope');
-  const [fireIntensity, setFireIntensity] = useState<FireIntensity>('idle');
+  const [blossomMode, setBlossomMode] = useState<BlossomMode>('idle');
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [sessionKey, setSessionKey] = useState(0);
 
@@ -27,40 +30,39 @@ export default function App() {
   };
 
   const handleRestart = useCallback(() => {
-    setFireIntensity('idle');
+    setBlossomMode('idle');
     setSessionKey((k) => k + 1);
     setStage('envelope');
   }, []);
 
-  const handleBookOpened = useCallback(() => {
-    setFireIntensity('idle');
-    setStage('book');
+  const handleBlossomBurst = useCallback(() => {
+    setBlossomMode('burst');
   }, []);
 
-  const handleTriggerBurn = useCallback(() => {
-    setFireIntensity('burning');
-    setStage('burning');
+  const handleEnvelopeOpened = useCallback(() => {
+    setBlossomMode('stream');
+    setStage('poetry');
   }, []);
 
-  const handleBurnComplete = useCallback(() => {
-    setFireIntensity('embers');
+  const handlePoetryComplete = useCallback(() => {
+    setBlossomMode('ambient');
     setStage('card');
   }, []);
 
   return (
-    <div className="relative min-h-screen flex items-center justify-center bg-[#120E0C] text-[#F5EFE6] overflow-hidden">
-      {/* Atmospheric warm desk vignette */}
+    <div className="relative min-h-screen flex items-center justify-center bg-[#140D10] text-[#F5EFE6] overflow-hidden">
+      {/* Atmospheric warm rose-amber evening vignette */}
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 z-0"
         style={{
           background:
-            'radial-gradient(ellipse 80% 65% at 50% 48%, rgba(72, 42, 24, 0.34) 0%, rgba(24, 16, 12, 0.72) 60%, rgba(12, 9, 8, 0.96) 100%)',
+            'radial-gradient(ellipse 82% 68% at 50% 48%, rgba(84, 38, 52, 0.34) 0%, rgba(28, 15, 20, 0.76) 60%, rgba(14, 9, 11, 0.97) 100%)',
         }}
       />
 
-      {/* Global Canvas Fire & Ember Engine */}
-      <FireCanvas intensity={fireIntensity} />
+      {/* Global Canvas Peach Blossom Stream Engine */}
+      <PeachBlossomCanvas mode={blossomMode} />
 
       {/* Minimal discreet corner icons (sound & replay) */}
       <div className="fixed top-4 right-4 z-40 flex items-center gap-2">
@@ -70,7 +72,7 @@ export default function App() {
             onClick={handleRestart}
             aria-label="Mở lại từ đầu"
             title="Mở lại từ đầu"
-            className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-stone-900/50 hover:bg-stone-800/80 border border-stone-700/50 text-stone-300 opacity-50 hover:opacity-100 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+            className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-stone-900/50 hover:bg-stone-800/80 border border-stone-700/50 text-stone-300 opacity-50 hover:opacity-100 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300"
           >
             <RotateCcw className="w-4 h-4" />
           </button>
@@ -81,10 +83,10 @@ export default function App() {
           aria-pressed={soundEnabled}
           aria-label={soundEnabled ? 'Tắt âm thanh' : 'Bật âm thanh'}
           title={soundEnabled ? 'Tắt âm thanh' : 'Bật âm thanh'}
-          className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-stone-900/50 hover:bg-stone-800/80 border border-stone-700/50 text-stone-300 opacity-50 hover:opacity-100 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+          className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-stone-900/50 hover:bg-stone-800/80 border border-stone-700/50 text-stone-300 opacity-50 hover:opacity-100 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300"
         >
           {soundEnabled ? (
-            <Volume2 className="w-4 h-4 text-amber-300" />
+            <Volume2 className="w-4 h-4 text-rose-200" />
           ) : (
             <VolumeX className="w-4 h-4 text-stone-400" />
           )}
@@ -99,27 +101,25 @@ export default function App() {
               key={`envelope-${sessionKey}`}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.35 } }}
+              exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.4 } }}
               className="w-full"
             >
-              <WaxEnvelopeStage onOpened={handleBookOpened} />
+              <WaxEnvelopeStage
+                onBlossomBurst={handleBlossomBurst}
+                onOpened={handleEnvelopeOpened}
+              />
             </motion.div>
           )}
 
-          {(stage === 'book' || stage === 'burning') && (
+          {stage === 'poetry' && (
             <motion.div
-              key={`book-${sessionKey}`}
+              key={`poetry-${sessionKey}`}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              exit={{ opacity: 0, transition: { duration: 0.45 } }}
+              exit={{ opacity: 0, transition: { duration: 0.5 } }}
               className="w-full"
             >
-              <LiteratureBookStage
-                isBurningPhase={stage === 'burning'}
-                onFireIntensityChange={setFireIntensity}
-                onTriggerBurn={handleTriggerBurn}
-                onBurnComplete={handleBurnComplete}
-              />
+              <BlossomPoetryStage onComplete={handlePoetryComplete} />
             </motion.div>
           )}
 

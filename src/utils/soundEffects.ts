@@ -40,7 +40,6 @@ class SoundEngine {
     if (!ctx) return;
     const now = ctx.currentTime;
 
-    // Crisp brittle snap
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'triangle';
@@ -53,7 +52,6 @@ class SoundEngine {
     osc.start(now);
     osc.stop(now + 0.1);
 
-    // Secondary fracture crackle
     const noise = ctx.createBufferSource();
     noise.buffer = this.createNoiseBuffer(ctx, 0.18);
     const filter = ctx.createBiquadFilter();
@@ -93,67 +91,71 @@ class SoundEngine {
     noise.start(now);
   }
 
-  public playPageTurn(): void {
+  public playBlossomStream(): void {
     const ctx = this.getContext();
     if (!ctx) return;
     const now = ctx.currentTime;
 
+    // Gentle airy breeze
     const noise = ctx.createBufferSource();
-    noise.buffer = this.createNoiseBuffer(ctx, 0.36);
+    noise.buffer = this.createNoiseBuffer(ctx, 1.8);
     const filter = ctx.createBiquadFilter();
-    filter.type = 'highpass';
-    filter.frequency.setValueAtTime(900, now);
-    filter.frequency.exponentialRampToValueAtTime(2200, now + 0.25);
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(480, now);
+    filter.frequency.exponentialRampToValueAtTime(1200, now + 0.7);
+    filter.frequency.exponentialRampToValueAtTime(600, now + 1.7);
+    filter.Q.setValueAtTime(1.6, now);
 
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.01, now);
-    gain.gain.linearRampToValueAtTime(0.14, now + 0.08);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
-
+    const nGain = ctx.createGain();
+    nGain.gain.setValueAtTime(0.005, now);
+    nGain.gain.linearRampToValueAtTime(0.14, now + 0.45);
+    nGain.gain.exponentialRampToValueAtTime(0.001, now + 1.75);
     noise.connect(filter);
-    filter.connect(gain);
-    gain.connect(ctx.destination);
+    filter.connect(nGain);
+    nGain.connect(ctx.destination);
     noise.start(now);
+
+    // Pentatonic wind-chime glissando (C5, D5, E5, G5, A5, C6)
+    const chimeNotes = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+    chimeNotes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      const t = now + 0.1 + idx * 0.13;
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(0.06, t + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0008, t + 1.4);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 1.45);
+    });
   }
 
-  public playFireIgnition(): void {
+  public playPoemChime(step: number): void {
     const ctx = this.getContext();
     if (!ctx) return;
     const now = ctx.currentTime;
-
-    // Warm whoosh of flame engulfing paper
-    const noise = ctx.createBufferSource();
-    noise.buffer = this.createNoiseBuffer(ctx, 2.6);
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(260, now);
-    filter.frequency.exponentialRampToValueAtTime(1100, now + 0.9);
-    filter.frequency.exponentialRampToValueAtTime(320, now + 2.5);
-
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.01, now);
-    gain.gain.linearRampToValueAtTime(0.28, now + 0.55);
-    gain.gain.linearRampToValueAtTime(0.2, now + 1.6);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 2.55);
-
-    noise.connect(filter);
-    filter.connect(gain);
-    gain.connect(ctx.destination);
-    noise.start(now);
-
-    // Subtle ember pops
-    [0.35, 0.72, 1.15, 1.55, 1.92].forEach((offset) => {
-      const popOsc = ctx.createOscillator();
-      const popGain = ctx.createGain();
-      popOsc.type = 'sine';
-      popOsc.frequency.setValueAtTime(160 + Math.random() * 140, now + offset);
-      popOsc.frequency.exponentialRampToValueAtTime(55, now + offset + 0.06);
-      popGain.gain.setValueAtTime(0.12, now + offset);
-      popGain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.07);
-      popOsc.connect(popGain);
-      popGain.connect(ctx.destination);
-      popOsc.start(now + offset);
-      popOsc.stop(now + offset + 0.08);
+    const chords = [
+      [523.25, 659.25, 783.99],
+      [587.33, 739.99, 880.0],
+      [659.25, 783.99, 1046.5],
+    ];
+    const notes = chords[step % chords.length];
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      const t = now + idx * 0.09;
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(0.055, t + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0008, t + 1.5);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 1.55);
     });
   }
 
@@ -161,7 +163,6 @@ class SoundEngine {
     const ctx = this.getContext();
     if (!ctx) return;
     const now = ctx.currentTime;
-    // Gentle warm Fmaj9 arpeggio
     const notes = [349.23, 440.0, 523.25, 659.25, 783.99];
     notes.forEach((freq, idx) => {
       const osc = ctx.createOscillator();
